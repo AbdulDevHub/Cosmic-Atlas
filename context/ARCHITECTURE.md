@@ -30,7 +30,7 @@ The original plan deferred all 3D to "Phase 6" and built a static page first. Th
 
 - **R3F over plain three:** scenes mount and unmount with routes, and R3F ties GPU resource disposal to the React lifecycle, which is exactly the load/unload problem this site has.
 - **WebGL2 + GLSL over WebGPU/TSL:** runs on every current phone and laptop, headless screenshots work, and the shader code is the most widely documented form.
-- **Procedural over image plates:** the atlas downloads no textures. Every scene is points, lines and shaders, so it is original, tiny to ship and scales with device tier.
+- **Procedural over image plates:** the atlas downloads no textures. Every scene is points, lines and shaders, so it is original, tiny to ship and scales with device tier. The one model is the Celestial (D-216): a 109 KB Draco `.glb` with no textures, loaded only when that ship is chosen.
 - **Fallback if R3F conflicts with a future Next release:** the scene system's public surface is `SceneHost`, `SceneSlot` and the registry. Scenes could be reimplemented in plain three behind it without touching pages.
 
 ### 0.3 Dependency rules

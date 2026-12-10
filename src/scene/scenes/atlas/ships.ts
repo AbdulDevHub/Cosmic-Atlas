@@ -20,7 +20,6 @@ import {
   BoxGeometry,
   BufferAttribute,
   CatmullRomCurve3,
-  Path,
   CylinderGeometry,
   ExtrudeGeometry,
   LatheGeometry,
@@ -31,7 +30,8 @@ import {
   TubeGeometry,
   Vector2,
   Vector3,
-  type BufferGeometry,
+  BufferGeometry,
+  type Mesh,
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { ShipClass } from "@/lib/ship";
@@ -49,6 +49,13 @@ export interface ShipModel {
   size: number;
   /** The colour of its engines' glow and trails (blue when left out). */
   flame?: Vec3;
+  /** For a ship modelled in Blender: loads its real geometry (`geometry` is empty until then). */
+  load?: () => Promise<BufferGeometry>;
+  /**
+   * How far ahead it heads on a phone (default 30): lower shows it more side-on, so a long ship's
+   * profile shows instead of its stern (D-216).
+   */
+  narrowReach?: number;
 }
 
 /** The fleet's engine light: blue. */
@@ -105,18 +112,7 @@ function prism(profile: P2[], sides: number, which: number, at: Vec3, scaleY = 1
   return part(g, which, at, undefined, lit);
 }
 
-/** Points round an ellipse in the x-z plane, centred on x = `cx`. */
-function ellipse(cx: number, a: number, b: number, n = 48): P2[] {
-  return Array.from({ length: n }, (_, i): P2 => [cx + a * Math.cos((i / n) * Math.PI * 2), b * Math.sin((i / n) * Math.PI * 2)]);
-}
 
-/** A flat ring: a plate from `outer` with `inner` cut out of it, its top at `y`. */
-function ring(outer: P2[], inner: P2[], depth: number, which: number, y: number): BufferGeometry {
-  const s = shape(outer);
-  s.holes.push(new Path(inner.map(([a, b]) => new Vector2(a, b))));
-  const g = new ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: depth * 0.3, bevelSize: Math.min(depth * 0.4, 0.008), bevelSegments: 2, curveSegments: 4 });
-  return part(g, which, [0, y, 0], FLAT);
-}
 
 /** A straight strut from `a` to `b`, its chord along x where it can be. */
 function strut(a: Vec3, b: Vec3, chord: number, thick: number, which: number): BufferGeometry {
@@ -256,87 +252,63 @@ function predator(): ShipModel {
 }
 
 /**
- * Celestial, the legendary vessel (the owner's `Celestial Starship.png`, D-210): a slender pearl
- * bow drawn to a fine point with manta wings drooping from it, then a great flowing stern: pearl
- * shells sweeping round a core of gold machinery, a pearl loop over it holding a glass dome, and a
- * fan of six long pods, each with a slot of blue-violet light down its flank, trailing light.
+ * Celestial, the legendary vessel (the owner's `Celestial Starship.png`, D-210), modelled in
+ * Blender by the Mesh Mill studio (D-216): a slender pearl bow with drooping manta wings, a stern of
+ * pearl shells round glowing gold machinery, a raised C-shaped loop holding a glass dome over gold
+ * rings, and a fan of six long pods with violet eyes. Its geometry is the `.glb` in
+ * `public/models/`, loaded when the Celestial is first chosen; the nozzles come from the same export.
  */
 function celestial(): ShipModel {
-  const droop = (a: number) => new Matrix4().makeRotationX(a);
-  // the manta wings off the bow: a leading edge bowed out to a point swept back, curving in again
-  const wingEdge: P2[] = [[0.4, 0.06], ...bend([0.4, 0.06], [0.22, 0.2], [-0.02, 0.34], 12)];
-  const wing: P2[] = [...wingEdge, ...bend([-0.02, 0.34], [0.06, 0.2], [0.0, 0.07], 10)];
-  const underWing: P2[] = [[0.3, 0.06], ...bend([0.3, 0.06], [0.14, 0.18], [-0.06, 0.27], 10), ...bend([-0.06, 0.27], [0.0, 0.16], [-0.04, 0.06], 8)];
-  // the stern's shells: crescents bowing out past the core, the upper broad, the lower wrapping under
-  const shellEdge: P2[] = [[0.1, 0.06], ...bend([0.1, 0.06], [-0.1, 0.34], [-0.52, 0.22], 14)];
-  const shell: P2[] = [...shellEdge, ...bend([-0.52, 0.22], [-0.3, 0.08], [0.02, 0.03], 12)];
-  const lowerShell: P2[] = [[0.02, 0.07], ...bend([0.02, 0.07], [-0.16, 0.3], [-0.46, 0.2], 12), ...bend([-0.46, 0.2], [-0.24, 0.14], [-0.04, 0.05], 10)];
-  // the loop over the stern, and the glass dome it holds
-  const loopOuter = ellipse(-0.17, 0.22, 0.15);
-  const loopInner = ellipse(-0.175, 0.16, 0.098);
-  /**
-   * A long, slender pod, its tail at `tail`, its nose turned `yaw` toward the keel so the fan opens
-   * toward the stern: drawn fine at both ends, ringed in gold, a long oval of light in its flank.
-   */
-  const pod = (tail: Vec3, length: number, r: number, side: number, yaw: number): BufferGeometry[] => {
-    const m = new Matrix4().makeRotationY(side * yaw).setPosition(...tail);
-    const slot = new SphereGeometry(1, 24, 12).scale(length * 0.2, r * 0.5, r * 0.5);
-    return [
-      hull([[r * 0.6, 0], [r * 0.88, 0.03], [r, 0.11], [r, length * 0.5], [r * 0.82, length * 0.7], [r * 0.45, length * 0.88], [r * 0.12, length * 0.98], [0, length]], 28, PEARL, [0, 0, 0]),
-      part(slot, GLOW, [length * 0.26, r * 0.42, side * r * 0.62]),
-      part(new TorusGeometry(r * 1.02, 0.005, 6, 32).rotateY(Math.PI / 2), GOLD, [length * 0.5, 0, 0]),
-      part(new TorusGeometry(r * 0.62, 0.006, 6, 32).rotateY(Math.PI / 2), GOLD, [0.002, 0, 0]),
-      part(new CylinderGeometry(r * 0.58, r * 0.62, 0.02, 20), ENGINE, [0.006, 0, 0], ALONG_X),
-    ].map((g) => g.applyMatrix4(m));
+  return {
+    geometry: new BufferGeometry(),
+    load: () => loadModel("/models/celestial.glb", CELESTIAL_PARTS),
+    nozzles: [[-0.731, 0.198, -0.137], [-0.606, 0.014, -0.312], [-0.569, -0.198, -0.222], [-0.731, 0.198, 0.137], [-0.606, 0.014, 0.312], [-0.569, -0.198, 0.222]],
+    glow: 0.7,
+    size: 0.74,
+    flame: [0.38, 0.45, 1.0],
+    narrowReach: 1,
   };
-  const pods: [Vec3, number, number, number][] = [
-    // tail, length, radius, how far it fans out
-    [[-0.74, 0.12, 0.1], 0.6, 0.05, 0.06],
-    [[-0.68, 0.025, 0.26], 0.56, 0.046, 0.14],
-    [[-0.7, -0.085, 0.15], 0.54, 0.044, 0.09],
-  ];
-  // the loop is raised toward the stern, as if swept back by speed
-  const lift = new Matrix4().makeTranslation(-0.17, 0, 0).multiply(new Matrix4().makeRotationZ(-0.22)).multiply(new Matrix4().makeTranslation(0.17, 0, 0));
-  const parts = [
-    // the bow: flat, keeled and drawn to a fine point, a raised spine along its top
-    hull([[0.0, -0.06], [0.13, 0.0], [0.135, 0.12], [0.11, 0.26], [0.075, 0.42], [0.04, 0.56], [0.014, 0.66], [0, 0.7]], 48, PEARL, [0.06, 0, 0], 0.4, 1, true),
-    plate(sym([[0.62, 0], [0.4, 0.035], [0.1, 0.055], [-0.06, 0.05], [-0.06, 0]]), 0.03, PEARL, 0.07),
-    // glass slits and warm lit windows along the bow
-    part(new SphereGeometry(0.05, 20, 10).scale(1.2, 0.22, 0.4), GLASS, [0.42, 0.058, 0]),
-    ...[0.3, 0.18].map((x) => part(new BoxGeometry(0.05, 0.006, 0.07), EMBER, [x, 0.072, 0])),
-    // the gold core: ribbed machinery under the shells
-    hull([[0, -0.66], [0.07, -0.64], [0.1, -0.58], [0.085, -0.54], [0.12, -0.5], [0.12, -0.42], [0.095, -0.39], [0.13, -0.34], [0.13, -0.22], [0.1, -0.19], [0.12, -0.14], [0.11, 0.02], [0.06, 0.08], [0, 0.1]], 32, GOLD, [0, 0.0, 0], 0.9, 1.25),
-    ...[-0.56, -0.46, -0.36, -0.26, -0.16].map((x) => part(new TorusGeometry(0.12, 0.008, 6, 40).rotateY(Math.PI / 2).scale(1, 0.9, 1.25), GOLD, [x, 0, 0])),
-    // the loop over the stern, rimmed in gold, holding a dome of gold machinery
-    ring(loopOuter, loopInner, 0.02, PEARL, 0.13).applyMatrix4(lift),
-    tube(loopOuter.map(([x, z]): Vec3 => [x, 0.133, z]), 0.005, GOLD, true).applyMatrix4(lift),
-    tube(loopInner.map(([x, z]): Vec3 => [x, 0.133, z]), 0.004, GOLD, true).applyMatrix4(lift),
-    part(new SphereGeometry(1, 32, 12).scale(0.165, 0.055, 0.1), GOLD, [-0.175, 0.1, 0]).applyMatrix4(lift),
-    ...[[0.1, 0.06], [0.06, 0.036]].map(([a, b]) => part(new TorusGeometry(1, 0.06, 6, 40).rotateX(Math.PI / 2).scale(a, 0.08, b), GOLD, [-0.175, 0.14, 0]).applyMatrix4(lift)),
-    part(new SphereGeometry(0.02, 16, 8), GLOW, [-0.175, 0.155, 0]).applyMatrix4(lift),
-    ...[1, -1].flatMap((side) => {
-      const s = (points: P2[]) => (side > 0 ? points : flipZ(points));
-      return [
-        // the manta wings, drooping, with a second, narrower layer beneath
-        plate(s(wing), 0.016, PEARL, 0.0, true).applyMatrix4(droop(side * 0.32)),
-        tube(wingEdge.map(([x, z]): Vec3 => [x, 0.002, side * z]), 0.005, GOLD).applyMatrix4(droop(side * 0.32)),
-        plate(s(underWing), 0.014, PEARL, -0.03).applyMatrix4(droop(side * 0.55)),
-        // gold trim down the bow's flanks
-        tube([[0.72, 0.004, 0], [0.56, 0.018, side * 0.035], [0.34, 0.03, side * 0.07], [0.12, 0.036, side * 0.1], [-0.02, 0.03, side * 0.11]], 0.004, GOLD),
-        // the stern's shells, wrapping down over the core
-        plate(s(shell), 0.024, PEARL, 0.105, true).applyMatrix4(droop(side * 0.3)),
-        tube(shellEdge.map(([x, z]): Vec3 => [x, 0.107, side * z]), 0.0055, GOLD).applyMatrix4(droop(side * 0.3)),
-        plate(s(lowerShell), 0.02, PEARL, -0.02).applyMatrix4(droop(side * 0.95)),
-        // gold machinery along the core's flanks, ribbed, showing between the shells and the pods
-        part(new CylinderGeometry(0.03, 0.03, 0.36, 16), GOLD, [-0.36, 0.05, side * 0.17], ALONG_X),
-        ...[-0.48, -0.4, -0.32, -0.24].map((x) => part(new TorusGeometry(0.034, 0.007, 6, 20).rotateY(Math.PI / 2), GOLD, [x, 0.05, side * 0.17])),
-        // the fan of pods
-        ...pods.flatMap(([tail, length, r, yaw]) => pod([tail[0], tail[1], side * tail[2]], length, r, side, yaw)),
-      ];
-    }),
-  ];
-  const nozzles = pods.flatMap(([tail]): Vec3[] => [[tail[0] - 0.01, tail[1], tail[2]], [tail[0] - 0.01, tail[1], -tail[2]]]);
-  return { geometry: merge(parts), nozzles, glow: 0.7, size: 0.74, flame: [0.38, 0.45, 1.0] };
+}
+
+/** The Blender materials of the Celestial's `.glb`, as part ids (see the header). */
+const CELESTIAL_PARTS: Record<string, number> = {
+  CE_Pearl: PEARL,
+  CE_Gold: GOLD,
+  CE_Bronze: GOLD,
+  CE_Glass: GLASS,
+  CE_Glow: GLOW,
+  CE_Eye: GLOW,
+  CE_Engine: ENGINE,
+  CE_Amber: EMBER,
+};
+
+/**
+ * A ship modelled in Blender: the `.glb`'s meshes merged into one geometry in the ship's frame,
+ * each part's material read from its Blender material's name. The loaders are three's own (no new
+ * package) and load only when such a ship is first chosen; the Draco decoder is in `public/draco/`.
+ */
+async function loadModel(url: string, parts: Record<string, number>): Promise<BufferGeometry> {
+  const [{ GLTFLoader }, { DRACOLoader }] = await Promise.all([import("three/addons/loaders/GLTFLoader.js"), import("three/addons/loaders/DRACOLoader.js")]);
+  const draco = new DRACOLoader().setDecoderPath("/draco/");
+  const gltf = await new GLTFLoader().setDRACOLoader(draco).loadAsync(url);
+  draco.dispose();
+  gltf.scene.updateMatrixWorld(true);
+  const pieces: BufferGeometry[] = [];
+  gltf.scene.traverse((object) => {
+    const mesh = object as Mesh;
+    if (!mesh.isMesh) return;
+    const material = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+    const g = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
+    for (const name of Object.keys(g.attributes)) if (name !== "position" && name !== "normal") g.deleteAttribute(name);
+    if (!g.getAttribute("normal")) g.computeVertexNormals();
+    const n = g.getAttribute("position").count;
+    g.setAttribute("aPart", new BufferAttribute(new Float32Array(n).fill(parts[material.name] ?? PEARL), 1));
+    g.setAttribute("aLit", new BufferAttribute(new Float32Array(n), 1));
+    pieces.push(g.index ? g : g.setIndex([...Array(n).keys()]));
+    mesh.geometry.dispose();
+    material.dispose();
+  });
+  return merge(pieces);
 }
 
 /**

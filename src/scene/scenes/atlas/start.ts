@@ -37,7 +37,7 @@ import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import { getShip, type ShipClass } from "@/lib/ship";
 import { getStartCharge } from "../../host/store";
 import { mix, sstep } from "./model";
-import { buildShip, FLAME, type Vec3 as ShipPoint } from "./ships";
+import { buildShip, FLAME, type ShipModel, type Vec3 as ShipPoint } from "./ships";
 
 // ---------- shaders ----------
 
@@ -386,9 +386,11 @@ export class StartProps {
   private readonly ship: Mesh;
   /** The class on show and its engine nozzles (D-118): the visitor may switch it on the start page. */
   private shipClass: ShipClass;
+  private disposed = false;
   private nozzles: ShipPoint[];
   private glow: number;
   private shipSize: number;
+  private shipReach: number;
   private readonly engines: Mesh<BufferGeometry, ShaderMaterial>;
   private readonly rockList: Rock[] = [];
   private readonly m = new Matrix4();
@@ -438,6 +440,7 @@ export class StartProps {
     this.nozzles = model.nozzles;
     this.glow = model.glow;
     this.shipSize = model.size;
+    this.shipReach = model.narrowReach ?? 30;
     this.ship = new Mesh(model.geometry, body(3));
 
     const engineMaterial = new ShaderMaterial({
@@ -462,6 +465,7 @@ export class StartProps {
     engineGeometry.setAttribute("aUv", new BufferAttribute(new Float32Array(uv), 2));
     engineGeometry.setAttribute("aKind", new BufferAttribute(new Float32Array(kind), 1));
     this.engines = new Mesh(engineGeometry, engineMaterial);
+    this.awaitModel(model, this.shipClass);
 
     for (const object of [this.planet, this.halo, this.moons, this.rocks, this.crag, this.ship, this.engines] as Object3D[]) {
       object.frustumCulled = false;
@@ -520,8 +524,10 @@ export class StartProps {
       this.nozzles = model.nozzles;
       this.glow = model.glow;
       this.shipSize = model.size;
+      this.shipReach = model.narrowReach ?? 30;
       this.shipClass = wanted;
       (this.engines.material.uniforms.uFlame.value as Vector3).set(...(model.flame ?? FLAME));
+      this.awaitModel(model, wanted);
     }
     this.root.position.copy(camera.position);
     this.root.quaternion.copy(camera.quaternion);
@@ -581,7 +587,7 @@ export class StartProps {
     const sy = mix(narrow ? 0.02 : -0.3, 0.04, sstep(0, 1, go));
     const bob = Math.sin(t * 0.6) * 0.008;
     this.at(camera, sx, sy + bob, sd, this.ship.position);
-    this.at(camera, sx + 0.9, sy + 0.32, sd + 30, this.v); // where it is heading
+    this.at(camera, sx + 0.9, sy + 0.32, sd + (narrow ? this.shipReach : 30), this.v); // where it is heading
     this.w.subVectors(this.v, this.ship.position).normalize();
     this.ship.quaternion.setFromUnitVectors(this.s.set(1, 0, 0), this.w);
     this.q.setFromAxisAngle(this.w, SHIP_BANK + Math.sin(t * 0.4) * 0.05); // rolled so its top faces the viewer
@@ -632,7 +638,34 @@ export class StartProps {
     positions.needsUpdate = true;
   }
 
+  /**
+   * A ship modelled in Blender (D-216) arrives as an empty geometry and a loader: the ship and its
+   * engines stay hidden until the model has loaded, then it takes the ship's place, unless the
+   * visitor has chosen another class meanwhile or the scene has gone. If it fails, the ship stays
+   * hidden and the page goes on.
+   */
+  private awaitModel(model: ShipModel, ship: ShipClass): void {
+    const ready = !model.load;
+    this.ship.visible = ready;
+    this.engines.visible = ready;
+    if (!model.load) return;
+    model
+      .load()
+      .then((geometry) => {
+        if (this.disposed || this.shipClass !== ship) {
+          geometry.dispose();
+          return;
+        }
+        this.ship.geometry.dispose();
+        this.ship.geometry = geometry;
+        this.ship.visible = true;
+        this.engines.visible = true;
+      })
+      .catch(() => {});
+  }
+
   dispose(): void {
+    this.disposed = true;
     this.root.traverse((object: Object3D) => {
       const mesh = object as Partial<Mesh>;
       mesh.geometry?.dispose();

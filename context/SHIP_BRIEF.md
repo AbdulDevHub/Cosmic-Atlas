@@ -16,7 +16,7 @@ Which reference each ship follows (files in `context/reference-images/`):
 | Discovery | `Discovery Starship.png` (final, 2026-11-25, D-210) | Long faceted shuttle, dark snout and canopy, four round pods, swept wings, tall fins, in the image's **cream, orange and charcoal** (overrides the white, silver and blue below). |
 | Colossus | `fleet-lineup.png` | The long, layered fortress with no tower and engines built into the rear. |
 
-**Build method:** richer procedural geometry in code for now (lathed and extruded hulls, panel lines and lights in a shader). **Future path:** model the ships in Blender and load them as `.glb` with three's `GLTFLoader` (no new npm package), when the procedural versions stop being enough.
+**Build method:** richer procedural geometry in code (lathed and extruded hulls, panel lines and lights in a shader), except the Celestial, which is modelled in Blender (Mesh Mill, D-216) and loaded as `public/models/celestial.glb` with three's `GLTFLoader`. The other four can follow the same path when their procedural versions stop being enough.
 
 ## 1. Purpose and Context
 
