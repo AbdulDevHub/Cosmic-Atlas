@@ -3,6 +3,7 @@
 import { useEffect, type CSSProperties } from "react";
 import { holdMusic } from "@/lib/sound";
 import { setStartCharge } from "@/scene/host/store";
+import { ShipCutscene } from "./ShipCutscene";
 import { ShipDock } from "./ShipDock";
 import styles from "./start.module.css";
 
@@ -105,6 +106,7 @@ export function StartScreen({ phase, onBegin }: { phase: StartPhase; onBegin: ()
       </p>
 
       <ShipDock />
+      <ShipCutscene />
 
     </div>
   );

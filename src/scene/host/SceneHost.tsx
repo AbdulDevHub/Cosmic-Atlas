@@ -14,6 +14,7 @@ import { createRoot, useFrame, type ReconcilerRoot } from "@react-three/fiber";
 import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore, type ComponentType } from "react";
 import { Color } from "three";
 import { getMotion, getServerMotion, subscribeMotion } from "@/lib/motion";
+import { isShipArrivalHeld, subscribeShipArrival } from "@/lib/ship";
 import { Governor } from "../quality/governor";
 import { pixelRatio, RUNG_MEDIUM, RUNGS } from "../quality/tiers";
 import styles from "./SceneHost.module.css";
@@ -99,6 +100,8 @@ export default function SceneHost() {
   const lost = useSceneState((s) => s.status === "lost");
   const motion = useSyncExternalStore(subscribeMotion, getMotion, getServerMotion);
   const pageVisible = useSyncExternalStore(subscribeVisibility, isPageVisible, () => true);
+  // D-217: a ship's cutscene covers the page; the loop rests until it ends
+  const covered = useSyncExternalStore(subscribeShipArrival, isShipArrivalHeld, () => false);
 
   const [params] = useState(sceneParams);
   const timeRef = useRef(params.time ?? START_TIME);
@@ -108,8 +111,8 @@ export default function SceneHost() {
   const rung = typeof quality === "number" ? quality : RUNG_MEDIUM;
   const [governor] = useState(() => new Governor(rung, (next) => setQuality(next)));
 
-  // The loop runs only while a scene is on screen, the tab is visible and motion is on (3.6).
-  const isRunning = mounted !== null && slotPresent && slotVisible && pageVisible && motion === "on" && !params.shot && !lost;
+  // The loop runs only while a scene is on screen and uncovered, the tab is visible and motion is on (3.6).
+  const isRunning = mounted !== null && slotPresent && slotVisible && pageVisible && !covered && motion === "on" && !params.shot && !lost;
 
   useEffect(() => {
     runningRef.current = isRunning;

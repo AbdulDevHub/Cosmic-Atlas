@@ -34,7 +34,8 @@ import {
   type ShaderMaterialParameters,
 } from "three";
 import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
-import { getShip, type ShipClass } from "@/lib/ship";
+import { getShip, isShipArrivalHeld, type ShipClass } from "@/lib/ship";
+import { getMotion } from "@/lib/motion";
 import { getStartCharge } from "../../host/store";
 import { mix, sstep } from "./model";
 import { buildShip, FLAME, type ShipModel, type Vec3 as ShipPoint } from "./ships";
@@ -304,11 +305,13 @@ function rand(seed: number): () => number {
   };
 }
 
-/** Engine glows and trails drawn at most: the Celestial has six (D-210). */
-const ENGINES = 6;
+/** Engine glows and trails drawn at most: the Celestial has eight (D-210, D-217). */
+const ENGINES = 8;
 
 /** How far the ship rolls about its heading: enough to show its top, wings spread (D-109). */
 const SHIP_BANK = 1.0;
+/** D-217: how long a newly chosen ship takes to warp in to its place (s). */
+const WARP_IN_S = 1.4;
 
 /** A rock: an icosahedron pushed in and out by a few waves, so it is lumpy and faceted. */
 function rockGeometry(): BufferGeometry {
@@ -401,6 +404,11 @@ export class StartProps {
   /** D-208: how powered up the ship is, eased toward Begin's charge (1 under the pointer). */
   private charge = 0;
   private lastT: number | null = null;
+  /** D-217: a newly chosen ship warps in; `arriveAt` is when its warp-in began (scene seconds). */
+  private arriving = false;
+  private arriveAt = Number.NEGATIVE_INFINITY;
+  /** The ship's scale before any warp-in stretch (engine glows keep to it). */
+  private shipScale = 1;
 
   constructor(private readonly narrow: boolean) {
     const body = (kind: number, extra: ShaderMaterialParameters = {}) => {
@@ -528,6 +536,7 @@ export class StartProps {
       this.shipClass = wanted;
       (this.engines.material.uniforms.uFlame.value as Vector3).set(...(model.flame ?? FLAME));
       this.awaitModel(model, wanted);
+      this.arriving = getMotion() === "on";
     }
     this.root.position.copy(camera.position);
     this.root.quaternion.copy(camera.quaternion);
@@ -592,7 +601,19 @@ export class StartProps {
     this.ship.quaternion.setFromUnitVectors(this.s.set(1, 0, 0), this.w);
     this.q.setFromAxisAngle(this.w, SHIP_BANK + Math.sin(t * 0.4) * 0.05); // rolled so its top faces the viewer
     this.ship.quaternion.premultiply(this.q);
-    this.ship.scale.setScalar((narrow ? 0.62 : 0.92) * this.shipSize);
+    // D-217: a newly chosen ship warps in. Held (and hidden) while a cutscene covers the scene or
+    // its model loads, then it streaks in along its heading, stretched, and settles as it slows.
+    // The warp-in starts on the first frame that is no longer held (the loop rests during a cutscene).
+    const held = this.arriving && (isShipArrivalHeld() || !this.ship.visible);
+    if (this.arriving && !held) {
+      this.arriveAt = t;
+      this.arriving = false;
+    }
+    const rest = (1 - Math.min(1, Math.max(0, (t - this.arriveAt) / WARP_IN_S))) ** 4; // 1 at the start, 0 in place
+    this.ship.position.addScaledVector(this.w, -rest * 1.3);
+    const scale = (narrow ? 0.62 : 0.92) * this.shipSize * (held ? 0 : 1);
+    this.ship.scale.set(scale * (1 + 5 * rest), scale * (1 - 0.5 * rest), scale * (1 - 0.5 * rest));
+    this.shipScale = scale;
     this.ship.updateMatrixWorld();
 
     // its engines: a glow at each nozzle and a trail behind, longer and brighter in flight, and
@@ -601,7 +622,7 @@ export class StartProps {
     this.lastT = t;
     this.charge += (getStartCharge() * (1 - go) - this.charge) * (dt > 0 ? Math.min(1, dt * 4) : 1);
     const material = this.engines.material;
-    material.uniforms.uPower.value = (1 + go * 1.5) * (1 + 0.9 * this.charge);
+    material.uniforms.uPower.value = (1 + go * 1.5) * (1 + 0.9 * this.charge) * (1 + 3 * rest);
     const positions = this.engines.geometry.getAttribute("position") as BufferAttribute;
     const back = this.w.clone().negate();
     const trail = (0.9 + go * 2.5 + this.charge * 0.9) * this.ship.scale.x;
@@ -630,9 +651,9 @@ export class StartProps {
       }
       const nozzle = new Vector3(at[0], at[1], at[2]).applyMatrix4(this.ship.matrix);
       const end = nozzle.clone().addScaledVector(back, trail);
-      const w = 0.035 * this.glow * this.ship.scale.x * (1 + go);
+      const w = 0.035 * this.glow * this.shipScale * (1 + go);
       quad(i, nozzle, end, w * 1.4, w * 0.3);
-      const g = 0.09 * this.glow * this.ship.scale.x * (1 + go * 0.5);
+      const g = 0.09 * this.glow * this.shipScale * (1 + go * 0.5);
       quad(i + ENGINES, nozzle.clone().add(new Vector3(-g, 0, 0)), nozzle.clone().add(new Vector3(g, 0, 0)), g, g);
     }
     positions.needsUpdate = true;

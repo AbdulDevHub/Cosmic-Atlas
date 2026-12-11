@@ -87,12 +87,25 @@ let music: HTMLAudioElement | null = null;
 let musicGain: GainNode | null = null;
 let noiseGate: GainNode | null = null;
 
-/** The owner's effects (D-114), decoded once the audio graph exists. */
-export type Sample = "journey" | "travel" | "click";
-const SAMPLES: Record<Sample, { url: string; gain: number; duck: number }> = {
+/**
+ * The owner's effects (D-114), decoded once the audio graph exists. A `lazy` one (D-217: the
+ * Celestial cutscene's sound track) is fetched only when it is about to play (`prepareSample`).
+ */
+export type Sample = "journey" | "travel" | "click" | "reveal";
+const SAMPLES: Record<Sample, { url: string; gain: number; duck: number; lazy?: boolean }> = {
   journey: { url: "/audio/effects/begin-journey-warp.mp3", gain: 0.6, duck: 0.45 },
   travel: { url: "/audio/effects/scene-travel-warp.mp3", gain: 0.55, duck: 0.55 },
   click: { url: "/audio/effects/menu-click.mp3", gain: 0.35, duck: 1 },
+  reveal: { url: "/audio/effects/celestial-reveal.mp3", gain: 0.6, duck: 0.3, lazy: true },
+};
+const eager = () => (Object.keys(SAMPLES) as Sample[]).filter((name) => !SAMPLES[name].lazy);
+/** An effect decoded once (after the audio graph exists; before it, nothing is cached). */
+const decode = (name: Sample): Promise<AudioBuffer | null> => {
+  const audio = ctx;
+  if (!audio) return Promise.resolve(null);
+  return (decoded[name] ??= bytesOf(name)
+    .then((bytes) => (bytes ? audio.decodeAudioData(bytes.slice(0)) : null))
+    .catch(() => null));
 };
 const decoded: Partial<Record<Sample, Promise<AudioBuffer | null>>> = {};
 /** The effects' bytes, fetched once the page has loaded (no gesture needed), so Begin as the first click still sounds. */
@@ -179,12 +192,8 @@ function graph(): AudioContext | null {
   noise.start();
 
   // the effects: fetched and decoded now, so they are ready by the time they are asked for
-  for (const name of Object.keys(SAMPLES) as Sample[]) {
-    // decodeAudioData detaches the buffer it is given: decode a copy, so the bytes stay whole
-    decoded[name] = bytesOf(name)
-      .then((bytes) => (bytes ? ctx!.decodeAudioData(bytes.slice(0)) : null))
-      .catch(() => null);
-  }
+  // (decodeAudioData detaches the buffer it is given: `decode` decodes a copy, so the bytes stay whole)
+  for (const name of eager()) decode(name);
 
   return ctx;
 }
@@ -314,23 +323,45 @@ export function toggleSound(): void {
  * effect is still loading it plays when ready, unless that is more than a moment late. The music
  * dips under the longer ones.
  */
-export function playSample(name: Sample): void {
-  if (!state.enabled || document.hidden) return;
+export function playSample(name: Sample): () => void {
+  let stopped = false;
+  let halt = () => {
+    stopped = true;
+  };
+  if (!state.enabled || document.hidden) return () => halt();
   const audio = graph();
-  if (!audio || !master) return;
+  if (!audio || !master) return () => halt();
   if (audio.state === "suspended") void audio.resume();
   const asked = performance.now();
-  void decoded[name]?.then((buffer) => {
+  // the cutscene's track keeps time with its film: if it decodes late it starts part-way in
+  const synced = name === "reveal";
+  void decode(name).then((buffer) => {
     // a late click sounds wrong; Begin's warp still fits its flight (about 3 s) when it comes late
-    const late = name === "journey" ? 2500 : 1200;
-    if (!buffer || !ctx || !master || !state.enabled || performance.now() - asked > late) return;
+    const late = name === "journey" ? 2500 : synced ? 4000 : 1200;
+    const waited = performance.now() - asked;
+    if (stopped || !buffer || !ctx || !master || !state.enabled || waited > late) return;
     const { gain, duck } = SAMPLES[name];
     const source = ctx.createBufferSource();
     source.buffer = buffer;
     const level = ctx.createGain();
     level.gain.value = gain;
     source.connect(level).connect(master);
-    source.start();
+    source.start(0, synced ? waited / 1000 : 0);
+    // stopping early (a skipped cutscene): a short fade, and the music comes back up
+    halt = () => {
+      if (stopped || !ctx) return;
+      stopped = true;
+      const now = ctx.currentTime;
+      level.gain.setValueAtTime(level.gain.value, now);
+      level.gain.linearRampToValueAtTime(0, now + 0.3);
+      source.stop(now + 0.35);
+      if (duck < 1 && musicGain && state.playing && !swapping) {
+        const g = musicGain.gain;
+        g.cancelScheduledValues(now);
+        g.setValueAtTime(g.value, now);
+        g.linearRampToValueAtTime(MUSIC_VOLUME, now + 1.2);
+      }
+    };
     // no duck during a change of track: its own fades already carry the music (and would be cancelled)
     if (duck < 1 && musicGain && state.playing && !swapping) {
       const now = ctx.currentTime;
@@ -342,6 +373,16 @@ export function playSample(name: Sample): void {
       g.linearRampToValueAtTime(MUSIC_VOLUME, now + buffer.duration + 1.2);
     }
   });
+  return () => halt();
+}
+
+/** Inside a gesture: wakes the audio and fetches a lazy effect, so it is ready a moment later. */
+export function prepareSample(name: Sample): void {
+  if (!state.enabled || document.hidden) return;
+  const audio = graph();
+  if (!audio) return;
+  if (audio.state === "suspended") void audio.resume();
+  void decode(name);
 }
 
 
@@ -370,7 +411,7 @@ if (typeof window !== "undefined") {
   const prefetch = () => {
     if (!state.enabled) return;
     const idle = window.requestIdleCallback ?? ((run: () => void) => setTimeout(run, 200));
-    idle(() => (Object.keys(SAMPLES) as Sample[]).forEach((name) => void bytesOf(name)));
+    idle(() => eager().forEach((name) => void bytesOf(name)));
   };
   if (document.readyState === "complete") prefetch();
   else window.addEventListener("load", prefetch, { once: true });

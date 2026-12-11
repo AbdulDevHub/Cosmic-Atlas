@@ -45,6 +45,42 @@ export function setShip(ship: ShipClass): void {
     // storage blocked: the choice holds for this visit
   }
   listeners.forEach((listener) => listener());
+  picks.forEach((pick) => pick(ship));
+}
+
+/** Told of each ship the visitor picks (only `setShip` picks; the remembered ship at load is not one). */
+const picks = new Set<(ship: ShipClass) => void>();
+
+export function subscribeShipPick(pick: (ship: ShipClass) => void): () => void {
+  picks.add(pick);
+  return () => {
+    picks.delete(pick);
+  };
+}
+
+/*
+  The ship's arrival (D-217): a newly chosen ship warps in to its place in the start scene. While
+  a cutscene covers the scene (`ShipCutscene`), the arrival is held and the scene's loop rests (the
+  film has the machine to itself), so the ship warps in only when the cutscene ends.
+*/
+let arrivalHeld = false;
+const arrivalListeners = new Set<() => void>();
+
+export function holdShipArrival(held: boolean): void {
+  if (held === arrivalHeld) return;
+  arrivalHeld = held;
+  arrivalListeners.forEach((listener) => listener());
+}
+
+export function isShipArrivalHeld(): boolean {
+  return arrivalHeld;
+}
+
+export function subscribeShipArrival(listener: () => void): () => void {
+  arrivalListeners.add(listener);
+  return () => {
+    arrivalListeners.delete(listener);
+  };
 }
 
 export function useShip(): ShipClass {

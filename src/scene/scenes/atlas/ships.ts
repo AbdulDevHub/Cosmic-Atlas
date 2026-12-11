@@ -41,7 +41,7 @@ type P2 = [number, number];
 
 export interface ShipModel {
   geometry: BufferGeometry;
-  /** Engine nozzles, in the ship's own frame (at most four). */
+  /** Engine nozzles, in the ship's own frame (at most eight, `ENGINES` in start.ts). */
   nozzles: Vec3[];
   /** How wide each engine's glow is, relative to the first fleet's. */
   glow: number;
@@ -252,17 +252,19 @@ function predator(): ShipModel {
 }
 
 /**
- * Celestial, the legendary vessel (the owner's `Celestial Starship.png`, D-210), modelled in
- * Blender by the Mesh Mill studio (D-216): a slender pearl bow with drooping manta wings, a stern of
- * pearl shells round glowing gold machinery, a raised C-shaped loop holding a glass dome over gold
- * rings, and a fan of six long pods with violet eyes. Its geometry is the `.glb` in
+ * Celestial, the legendary vessel (the owner's `Celestial Starship 1.png`, D-210, its shape from the
+ * Gemini turnaround sheets `Celestial Starship 2.jpeg` and `3.jpeg`), modelled in
+ * Blender by the Mesh Mill studio (D-216): a ridged dart bow with low sickle-tipped wings, a great ring
+ * amidships (layered pearl shells over a gold drum of machinery, a glass canopy on a dorsal spine),
+ * two outer warp nacelles with almond eyes of rings, two long spears and two main engines aft. Its
+ * geometry is the `.glb` in
  * `public/models/`, loaded when the Celestial is first chosen; the nozzles come from the same export.
  */
 function celestial(): ShipModel {
   return {
     geometry: new BufferGeometry(),
     load: () => loadModel("/models/celestial.glb", CELESTIAL_PARTS),
-    nozzles: [[-0.731, 0.198, -0.137], [-0.606, 0.014, -0.312], [-0.569, -0.198, -0.222], [-0.731, 0.198, 0.137], [-0.606, 0.014, 0.312], [-0.569, -0.198, 0.222]],
+    nozzles: [[-0.312, -0.034, -0.406], [-0.503, 0.05, -0.194], [-0.536, -0.003, -0.112], [-0.261, -0.104, -0.145], [-0.312, -0.034, 0.406], [-0.503, 0.05, 0.194], [-0.536, -0.003, 0.112], [-0.261, -0.104, 0.145]],
     glow: 0.7,
     size: 0.74,
     flame: [0.38, 0.45, 1.0],
@@ -280,6 +282,8 @@ const CELESTIAL_PARTS: Record<string, number> = {
   CE_Eye: GLOW,
   CE_Engine: ENGINE,
   CE_Amber: EMBER,
+  CE_Warp: GLOW,
+  CE_Rings: GLOW,
 };
 
 /**
