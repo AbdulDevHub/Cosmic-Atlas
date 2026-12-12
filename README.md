@@ -1,10 +1,10 @@
 # 🌌 Cosmic Atlas: The Universe to Look At
 
-[<img src=".github/social-preview.png" alt="Cosmic Atlas: The Universe to Look At, over a spiral galaxy drawn live in the browser, with a black hole, a nebula, a solar system and a ringworld below" width="100%">](https://the-cosmic-atlas.vercel.app)
+[<img src=".github/readme-header.webp" alt="Cosmic Atlas: The Universe to Look At, over a spiral galaxy drawn live in the browser, with a black hole, a nebula, a solar system and a ringworld below" width="100%">](https://the-cosmic-atlas.vercel.app)
 
-[![Live Site](https://img.shields.io/badge/fly%20through%20it-live-2ea44f?style=for-the-badge)](https://the-cosmic-atlas.vercel.app)
-![Graphics: WebGL](https://img.shields.io/badge/graphics-WebGL-990000?logo=webgl&logoColor=white&style=for-the-badge)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=for-the-badge)](LICENSE)
+[<picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/fly%20through%20it-live.svg?variant=secondary&amp;split=true&amp;mode=dark&amp;logo=ri:LuGlobe"><img src="https://shieldcn.dev/badge/fly%20through%20it-live.svg?variant=secondary&amp;split=true&amp;mode=light&amp;logo=ri:LuGlobe" alt="Live Site"></picture>](https://the-cosmic-atlas.vercel.app)
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/graphics-WebGL.svg?variant=secondary&amp;split=true&amp;mode=dark&amp;logo=webgl"><img src="https://shieldcn.dev/badge/graphics-WebGL.svg?variant=secondary&amp;split=true&amp;mode=light&amp;logo=webgl" alt="Graphics: WebGL"></picture>
+[<picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/license-MIT.svg?variant=secondary&amp;split=true&amp;mode=dark&amp;logo=ri:LuScale"><img src="https://shieldcn.dev/badge/license-MIT.svg?variant=secondary&amp;split=true&amp;mode=light&amp;logo=ri:LuScale" alt="License: MIT"></picture>](LICENSE)
 
 ---
 
