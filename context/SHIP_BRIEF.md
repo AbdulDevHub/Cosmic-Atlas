@@ -12,7 +12,7 @@ Which reference each ship follows (files in `context/reference-images/`):
 |---|---|---|
 | Sovereign | `fleet-page-mockup.png` | Saucer and twin nacelles, as close to the sheet as possible (owner's call, replacing D-118's "role, not shape"). |
 | Predator | `fleet-page-mockup.png` | The flat, angular blade cruiser, not V2's crescent wings. |
-| Celestial | `Celestial Starship.png` (final, 2026-11-25, D-210) | Slender bow with manta wings; pearl shells over gold machinery, a raised loop, a fan of six glowing pods. Replaces `fleet-lineup.png` + `ship-celestial-concept.jpg`. |
+| Celestial | `Celestial Starship 1.png` (final, 2026-11-25, D-210), shape from the turnaround sheets `2.jpeg` and `3.jpeg` | Slender bow with manta wings; pearl shells over gold machinery, a raised loop, a fan of six glowing pods. Replaces `fleet-lineup.png` + `ship-celestial-concept.jpg`. |
 | Discovery | `Discovery Starship.png` (final, 2026-11-25, D-210) | Long faceted shuttle, dark snout and canopy, four round pods, swept wings, tall fins, in the image's **cream, orange and charcoal** (overrides the white, silver and blue below). |
 | Colossus | `fleet-lineup.png` | The long, layered fortress with no tower and engines built into the rear. |
 
