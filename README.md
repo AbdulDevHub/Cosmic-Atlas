@@ -1,16 +1,14 @@
-# Cosmic Atlas: The Universe to Look At
+# 🌌 Cosmic Atlas: The Universe to Look At
 
-A spectacle of the cosmos you click through: real-time scenes from a spiral galaxy out to the observable universe, the multiverse and the omniverse beyond it, and down into the strange places inside them, each move a smooth flight.
+[<img src=".github/social-preview.png" alt="Cosmic Atlas: The Universe to Look At, over a spiral galaxy drawn live in the browser, with a black hole, a nebula, a solar system and a ringworld below" width="100%">](https://the-cosmic-atlas.vercel.app)
 
-**[Fly through it live](https://the-cosmic-atlas.vercel.app)** · real-time WebGL · Next.js · React Three Fiber
+[![Live Site](https://img.shields.io/badge/fly%20through%20it-live-2ea44f?style=for-the-badge)](https://the-cosmic-atlas.vercel.app)
+![Graphics: WebGL](https://img.shields.io/badge/graphics-WebGL-990000?logo=webgl&logoColor=white&style=for-the-badge)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=for-the-badge)](LICENSE)
 
-![Cosmic Atlas: The Universe to Look At, over a spiral galaxy drawn live in the browser, with a black hole, a nebula, a solar system and a ringworld below](.github/social-preview.png)
+---
 
-| A Black Hole | A Nebula | A Quasar |
-|---|---|---|
-| ![Our own illustration of a black hole and its bent disc of gas](public/og/black-hole.jpg) | ![Our own illustration of a star-forming cloud](public/og/nebula.jpg) | ![Our own illustration of a quasar, its jets and host galaxy](public/og/quasar.jpg) |
-
-## Project Overview
+## 🧭 Project Overview
 
 Cosmic Atlas is a website for looking at the universe rather than reading about it. Pick a ship from the dock, press Begin Your Journey and fly into a galaxy. Click a glowing point to dive into a black hole, a nebula or a solar system, or Zoom Out through the cosmic web and the observable universe to a line of other universes and beyond. A wormhole leads to a stranger galaxy of quasars, megastructures and big ideas, and guided flights and a hands-off tour show you around. Places unlock as you find them; until then the menu hints where to look.
 
@@ -18,7 +16,17 @@ Every scene is drawn live in the browser with WebGL shaders, with no photos or d
 
 **Status:** live at https://the-cosmic-atlas.vercel.app, still being polished. 6 zoom levels, 52 places, three guided flights and a hands-off tour are built. What's next is in `context/PROGRESS_TRACKER.md`.
 
-## Ideas That Shape It
+---
+
+## 📸 Screenshots
+
+| A Black Hole | A Nebula | A Quasar |
+|---|---|---|
+| ![Our own illustration of a black hole and its bent disc of gas](public/og/black-hole.jpg) | ![Our own illustration of a star-forming cloud](public/og/nebula.jpg) | ![Our own illustration of a quasar, its jets and host galaxy](public/og/quasar.jpg) |
+
+---
+
+## 💡 Ideas That Shape It
 
 - **Cosmos alone.** The scenery fills the screen, with nothing drawn over it. Each view has a name and one line.
 - **Click to travel.** Pull back from the galaxy to the cosmic web, or click a light to fall into it: the camera dives in, the screen passes through the place's own colour, and the place grows into view.
@@ -26,11 +34,9 @@ Every scene is drawn live in the browser with WebGL shaders, with no photos or d
 - **Look around and listen.** Drag to turn a scene, use the wheel to zoom, and hear music and a whoosh on every flight.
 - **Works without 3D.** Every screen is complete HTML with a still of its scene; the live scenes adapt to the device.
 
-## Tech Stack
+---
 
-Next.js 16 (App Router), React 19, TypeScript, CSS Modules, three with React Three Fiber. Built with Claude Code.
-
-## Documents
+## 📚 Documents
 
 | File | What it covers |
 |---|---|
@@ -43,7 +49,11 @@ Next.js 16 (App Router), React 19, TypeScript, CSS Modules, three with React Thr
 | `context/SHIP_BRIEF.md` | The design brief for the five ships |
 | `context/IDEAS.md` | Idea bank of future places |
 
-## Running It
+---
+
+## 🚀 Development
+
+### Running It
 
 Needs Node 20.9 or newer. `npm run dev` serves the site at http://localhost:3000.
 
@@ -64,17 +74,25 @@ npm run dev
 
 `npm run shots` uses Playwright's Chromium; run `npx playwright install chromium` once if it is missing.
 
-## Deploying
+### Deploying
 
 The site is a Vercel project: a push to `main` deploys it, or run `vercel deploy --prod` (`.vercelignore` keeps the docs and screenshots out of the upload). Before each build, `scripts/fetch-music.mjs` fetches the private music submodule when `MUSIC_REPO_TOKEN` is set in Vercel; without it the site plays its noise bed. Canonical links, Open Graph tags, the sitemap and robots.txt use `NEXT_PUBLIC_SITE_URL` when it is set, and otherwise the Vercel project's production domain; a build anywhere else points them at a placeholder on `cosmic-atlas.example`.
 
 All imagery is original illustration. Nothing here is a telescope photograph.
 
-## Contributing
+### Tech Stack
+
+Next.js 16 (App Router), React 19, TypeScript, CSS Modules, three with React Three Fiber. Built with Claude Code.
+
+---
+
+## 🤝 Contributing
 
 Cosmic Atlas is open source and contributions are welcome: new places, better scenes, faster shaders, fixes. Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup and the house rules (every fact sourced, our own art only, nothing drawn over the cosmos), and look at `context/IDEAS.md` for places waiting to be built.
 
-## License
+---
+
+## 📄 License
 
 The code is [MIT](LICENSE). The sound effects in `public/audio/effects/` are not covered and must not be reused.
 
